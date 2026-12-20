@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>링크 카드 만들기</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  body { font-family: "Malgun Gothic","Apple SD Gothic Neo",sans-serif; background:#f5f5f5; margin:0; padding:24px; }
+  .form { background:#fff; padding:16px; border-radius:10px; max-width:700px; margin-bottom:24px; }
+  .form label { display:block; margin:8px 0 2px; font-size:13px; color:#555; }
+  .form input[type=text], .form select { width:100%; padding:8px; box-sizing:border-box; }
+  button { margin-top:14px; padding:10px 18px; font-size:15px; cursor:pointer; }
+
+  #stage { display:inline-block; padding:30px; background:#fff; }
+  .card { width:700px; background:#fff; border:1px solid #e4e4e4; border-radius:14px;
+          box-shadow:0 3px 12px rgba(0,0,0,0.12); overflow:hidden; display:flex; }
+  .photo { background:#f0f0f0; display:flex; align-items:center; justify-content:center;
+           color:#aaa; flex:none; overflow:hidden; }
+  .photo img { width:100%; height:100%; object-fit:cover; display:block; }
+  .brand { font-weight:bold; color:#222; }
+  .title { color:#505050; }
+  .platform { color:#969696; }
+
+  /* 작은 카드 */
+  .card.small { height:190px; flex-direction:row; }
+  .small .photo { width:190px; height:190px; }
+  .small .info { padding:0 24px; display:flex; flex-direction:column; justify-content:center; }
+  .small .brand { font-size:22px; margin-bottom:12px; }
+  .small .title { font-size:18px; margin-bottom:36px; }
+  .small .platform { font-size:14px; }
+
+  /* 큰 카드 */
+  .card.large { flex-direction:column; }
+  .large .photo { width:100%; height:394px; }
+  .large .info { padding:20px 24px 22px; }
+  .large .brand { font-size:24px; margin-bottom:8px; }
+  .large .title { font-size:19px; margin-bottom:16px; }
+  .large .platform { font-size:14px; }
+</style>
+</head>
+<body>
+
+<div class="form">
+  <label>카드 종류</label>
+  <select id="type">
+    <option value="large">큰 카드 (사진 위, 글자 아래)</option>
+    <option value="small">작은 카드 (사진 왼쪽)</option>
+  </select>
+  <label>상품 사진 (파일 선택)</label>
+  <input type="file" id="file" accept="image/*">
+  <label>브랜드명</label>
+  <input type="text" id="brand" value="레더리">
+  <label>상품명</label>
+  <input type="text" id="title" value="나일론 패딩 크로스백 [BLACK]">
+  <label>플랫폼명</label>
+  <input type="text" id="platform" value="W컨셉  |  wconcept.co.kr">
+  <button onclick="save()">PNG로 저장</button>
+</div>
+
+<div id="stage">
+  <div class="card large" id="card">
+    <div class="photo" id="photo">상품 사진</div>
+    <div class="info">
+      <div class="brand" id="o-brand"></div>
+      <div class="title" id="o-title"></div>
+      <div class="platform" id="o-platform"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const bind = (inId, outId) => {
+    const i = document.getElementById(inId), o = document.getElementById(outId);
+    const upd = () => o.textContent = i.value;
+    i.addEventListener('input', upd); upd();
+  };
+  bind('brand','o-brand'); bind('title','o-title'); bind('platform','o-platform');
+
+  document.getElementById('type').addEventListener('change', e => {
+    document.getElementById('card').className = 'card ' + e.target.value;
+  });
+
+  document.getElementById('file').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.src = URL.createObjectURL(f);
+    const p = document.getElementById('photo');
+    p.innerHTML = ''; p.appendChild(img);
+  });
+
+  function save() {
+    const t = document.getElementById('type').value;
+    html2canvas(document.getElementById('stage'), { scale: 2, backgroundColor: '#ffffff' })
+      .then(canvas => {
+        const a = document.createElement('a');
+        a.download = 'card_' + t + '.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      });
+  }
+</script>
+</body>
+</html>
