@@ -2,16 +2,27 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>링크 카드 만들기</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
-  body { font-family: "Malgun Gothic","Apple SD Gothic Neo",sans-serif; background:#f5f5f5; margin:0; padding:24px; }
-  .form { background:#fff; padding:16px; border-radius:10px; max-width:700px; margin-bottom:24px; }
-  .form label { display:block; margin:8px 0 2px; font-size:13px; color:#555; }
-  .form input[type=text], .form select { width:100%; padding:8px; box-sizing:border-box; }
-  button { margin-top:14px; padding:10px 18px; font-size:15px; cursor:pointer; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+         background:#f5f5f5; margin:0; padding:16px; -webkit-text-size-adjust:100%; }
 
-  #stage { display:inline-block; padding:30px; background:#fff; }
+  .form { background:#fff; padding:16px; border-radius:14px; margin-bottom:16px; }
+  .form label { display:block; margin:14px 0 6px; font-size:14px; font-weight:bold; color:#444; }
+  .form label:first-child { margin-top:0; }
+  .form input[type=text], .form select {
+    width:100%; padding:13px 12px; font-size:16px; border:1px solid #ddd;
+    border-radius:10px; background:#fff; -webkit-appearance:none; appearance:none; }
+  .form input[type=file] { width:100%; font-size:16px; }
+  .btn { display:block; width:100%; margin-top:18px; padding:16px; font-size:17px; font-weight:bold;
+         color:#fff; background:#03c75a; border:0; border-radius:12px; }
+  .hint { font-size:12px; color:#888; margin-top:6px; }
+
+  #preview { width:100%; overflow:hidden; }
+  #stage { width:760px; padding:30px; background:#fff; transform-origin:top left; }
   .card { width:700px; background:#fff; border:1px solid #e4e4e4; border-radius:14px;
           box-shadow:0 3px 12px rgba(0,0,0,0.12); overflow:hidden; display:flex; }
   .photo { background:#f0f0f0 center / cover no-repeat; display:flex; align-items:center;
@@ -20,7 +31,6 @@
   .title { color:#505050; }
   .platform { color:#969696; }
 
-  /* 작은 카드 */
   .card.small { height:190px; flex-direction:row; }
   .small .photo { width:190px; height:190px; }
   .small .info { padding:0 24px; display:flex; flex-direction:column; justify-content:center; }
@@ -28,13 +38,18 @@
   .small .title { font-size:18px; margin-bottom:36px; }
   .small .platform { font-size:14px; }
 
-  /* 큰 카드 */
   .card.large { flex-direction:column; }
   .large .photo { width:100%; height:394px; }
   .large .info { padding:20px 24px 22px; }
   .large .brand { font-size:24px; margin-bottom:8px; }
   .large .title { font-size:19px; margin-bottom:16px; }
   .large .platform { font-size:14px; }
+
+  #result { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85);
+            z-index:10; padding:20px; overflow:auto; text-align:center; }
+  #result p { color:#fff; font-size:16px; line-height:1.5; margin:8px 0 14px; }
+  #result img { width:100%; max-width:600px; background:#fff; border-radius:8px; }
+  #result button { margin-top:16px; padding:14px 28px; font-size:16px; border:0; border-radius:10px; }
 </style>
 </head>
 <body>
@@ -45,40 +60,67 @@
     <option value="large">큰 카드 (사진 위, 글자 아래)</option>
     <option value="small">작은 카드 (사진 왼쪽)</option>
   </select>
-  <label>상품 사진 (파일 선택)</label>
+
+  <label>상품 사진 (앨범에서 선택)</label>
   <input type="file" id="file" accept="image/*">
+
   <label>또는 사진 주소</label>
-  <input type="text" id="imgurl" placeholder="https://...jpg">
+  <input type="text" id="imgurl" placeholder="https://...jpg" inputmode="url">
+  <div class="hint">입력 후 키보드의 완료를 누르세요.</div>
+
   <label>브랜드명</label>
   <input type="text" id="brand" value="레더리">
+
   <label>상품명</label>
   <input type="text" id="title" value="나일론 패딩 크로스백 [BLACK]">
+
   <label>플랫폼명</label>
   <input type="text" id="platform" value="W컨셉  |  wconcept.co.kr">
-  <button onclick="save()">PNG로 저장</button>
+
+  <button class="btn" onclick="save()">카드 이미지 만들기</button>
 </div>
 
-<div id="stage">
-  <div class="card large" id="card">
-    <div class="photo" id="photo">상품 사진</div>
-    <div class="info">
-      <div class="brand" id="o-brand"></div>
-      <div class="title" id="o-title"></div>
-      <div class="platform" id="o-platform"></div>
+<div id="preview">
+  <div id="stage">
+    <div class="card large" id="card">
+      <div class="photo" id="photo">상품 사진</div>
+      <div class="info">
+        <div class="brand" id="o-brand"></div>
+        <div class="title" id="o-title"></div>
+        <div class="platform" id="o-platform"></div>
+      </div>
     </div>
   </div>
 </div>
 
+<div id="result">
+  <p>이미지를 <b>길게 눌러</b><br>"사진에 추가"를 선택하세요.</p>
+  <img id="out" alt="카드 이미지">
+  <br><button onclick="closeResult()">닫기</button>
+</div>
+
 <script>
+  const stage = document.getElementById('stage');
+  const preview = document.getElementById('preview');
+
+  function fit() {
+    const k = Math.min(1, (window.innerWidth - 32) / 760);
+    stage.style.transform = 'scale(' + k + ')';
+    preview.style.height = (stage.offsetHeight * k) + 'px';
+  }
+  window.addEventListener('resize', fit);
+  new ResizeObserver(fit).observe(stage);
+
   const bind = (inId, outId) => {
     const i = document.getElementById(inId), o = document.getElementById(outId);
-    const upd = () => o.textContent = i.value;
+    const upd = () => { o.textContent = i.value; fit(); };
     i.addEventListener('input', upd); upd();
   };
   bind('brand','o-brand'); bind('title','o-title'); bind('platform','o-platform');
 
   document.getElementById('type').addEventListener('change', e => {
     document.getElementById('card').className = 'card ' + e.target.value;
+    fit();
   });
 
   document.getElementById('file').addEventListener('change', e => {
@@ -96,15 +138,19 @@
   });
 
   function save() {
-    const t = document.getElementById('type').value;
-    html2canvas(document.getElementById('stage'), { scale: 2, backgroundColor: '#ffffff', useCORS: true })
+    const prev = stage.style.transform;
+    stage.style.transform = 'none';
+    html2canvas(stage, { scale: 2, backgroundColor: '#ffffff', useCORS: true })
       .then(canvas => {
-        const a = document.createElement('a');
-        a.download = 'card_' + t + '.png';
-        a.href = canvas.toDataURL('image/png');
-        a.click();
-      });
+        stage.style.transform = prev;
+        document.getElementById('out').src = canvas.toDataURL('image/png');
+        document.getElementById('result').style.display = 'block';
+      })
+      .catch(() => { stage.style.transform = prev; alert('이미지를 만들지 못했습니다. 사진을 앨범에서 직접 선택해 보세요.'); });
   }
+  function closeResult() { document.getElementById('result').style.display = 'none'; }
+
+  fit();
 </script>
 </body>
 </html>
