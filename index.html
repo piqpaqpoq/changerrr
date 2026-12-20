@@ -14,9 +14,8 @@
   #stage { display:inline-block; padding:30px; background:#fff; }
   .card { width:700px; background:#fff; border:1px solid #e4e4e4; border-radius:14px;
           box-shadow:0 3px 12px rgba(0,0,0,0.12); overflow:hidden; display:flex; }
-  .photo { background:#f0f0f0; display:flex; align-items:center; justify-content:center;
-           color:#aaa; flex:none; overflow:hidden; }
-  .photo img { width:100%; height:100%; object-fit:cover; display:block; }
+  .photo { background:#f0f0f0 center / cover no-repeat; display:flex; align-items:center;
+           justify-content:center; color:#aaa; flex:none; overflow:hidden; }
   .brand { font-weight:bold; color:#222; }
   .title { color:#505050; }
   .platform { color:#969696; }
@@ -48,6 +47,8 @@
   </select>
   <label>상품 사진 (파일 선택)</label>
   <input type="file" id="file" accept="image/*">
+  <label>또는 사진 주소</label>
+  <input type="text" id="imgurl" placeholder="https://...jpg">
   <label>브랜드명</label>
   <input type="text" id="brand" value="레더리">
   <label>상품명</label>
@@ -82,15 +83,21 @@
 
   document.getElementById('file').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
-    const img = new Image();
-    img.src = URL.createObjectURL(f);
     const p = document.getElementById('photo');
-    p.innerHTML = ''; p.appendChild(img);
+    p.textContent = '';
+    p.style.backgroundImage = 'url(' + URL.createObjectURL(f) + ')';
+  });
+
+  document.getElementById('imgurl').addEventListener('change', e => {
+    const u = e.target.value.trim(); if (!u) return;
+    const p = document.getElementById('photo');
+    p.textContent = '';
+    p.style.backgroundImage = 'url(https://images.weserv.nl/?url=' + encodeURIComponent(u) + ')';
   });
 
   function save() {
     const t = document.getElementById('type').value;
-    html2canvas(document.getElementById('stage'), { scale: 2, backgroundColor: '#ffffff' })
+    html2canvas(document.getElementById('stage'), { scale: 2, backgroundColor: '#ffffff', useCORS: true })
       .then(canvas => {
         const a = document.createElement('a');
         a.download = 'card_' + t + '.png';
